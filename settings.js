@@ -372,12 +372,12 @@
     saveState = deps.saveState;
 
     els.fontMinus.addEventListener('click', function(){
-      setSharedFontSize(Math.max(18, (state.fontSizeUthmani || 28) - 2));
+      setSharedFontSize(Math.max(18, (state.fontSizeUthmani || 26) - 2));
       applyFontSize(); saveState();
       UI.haptic && UI.haptic();
     });
     els.fontPlus.addEventListener('click', function(){
-      setSharedFontSize(Math.min(44, (state.fontSizeUthmani || 28) + 2));
+      setSharedFontSize(Math.min(44, (state.fontSizeUthmani || 26) + 2));
       applyFontSize(); saveState();
       UI.haptic && UI.haptic();
     });

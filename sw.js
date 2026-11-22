@@ -48,6 +48,7 @@ const DYNAMIC_ASSETS = [
   './audioManager.js',
   './mark-placement-engine.js',
   './readerManager.js',
+  './reader-hifz.js',
   './madinah-sajawandi.js',
   './madinah-circle-heads.js',
   './ui.js',

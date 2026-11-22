@@ -101,7 +101,7 @@
   function loadSettings(){
     migrateLegacyIndopakStorage();
     var DEFAULTS = {
-      page:0, fontSizeUthmani:28, night:false,
+      page:0, fontSizeUthmani:26, night:false,
       furthestUthmani:0,
       lastPageUthmani:0, lastPageShared:0,
       fontStyle:'uthmani', showWaqfMarksUthmani:false,

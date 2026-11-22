@@ -279,7 +279,7 @@
         'button, select, input[type="checkbox"], input[type="radio"], ' +
         '.home-tile, .modal-btn, .reset-btn, .font-choice-btn, ' +
         '.icon-btn, .nav-btn, .search-run-btn, .tafsir-nav-btn, ' +
-        '.fav-btn, .listen-btn, .tafsir-btn, .bookmark-btn, ' +
+        '.fav-btn, .listen-btn, .tafsir-btn, .bookmark-btn, .page-indicator, ' +
         '#btnImportWaqf, label.modal-btn, ' +
         '.index-item, .index-item-goto-ayah, .search-result-item, ' +
         '.fav-item, .fav-info, .fav-remove, .status-row, ' +

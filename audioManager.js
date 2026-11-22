@@ -643,6 +643,8 @@
 
   function highlightAyah(surah, ayah){
     clearAyahHighlight();
+    // وضع المراجعة: تظهر الآية تلقائيًا عند بدء قراءتها
+    if(window.ReaderHifz && typeof ReaderHifz.reveal === 'function') ReaderHifz.reveal(surah, ayah);
     var block = els.ayahFlow.querySelector('.ayah-block[data-ayah-key="' + surah + ':' + ayah + '"]');
     if(block){
       block.classList.add('ayah-playing');
@@ -1113,7 +1115,12 @@
     Gestures.longPress({
       root: root,
       resolveTarget: function(target){
-        return target.closest ? target.closest('.ayah-num') : null;
+        if(!target || !target.closest) return null;
+        var numEl = target.closest('.ayah-num');
+        if(!numEl) return null;
+        // وضع المراجعة: الضغط المطول على رقم آية مخفية يشغّلها، وتظهر تلقائيًا
+        // عند بدء قراءتها (highlightAyah → ReaderHifz.reveal).
+        return numEl;
       },
       onPressStart: function(){
         scrollSyncPausedByTouch = true;
@@ -1124,6 +1131,9 @@
       onFire: function(numEl){
         var surah = parseInt(numEl.getAttribute('data-surah'), 10);
         var ayah = parseInt(numEl.getAttribute('data-ayah'), 10);
+        if(window.UI && UI.haptic) UI.haptic();
+        // يمنع النقرة التي قد تلي رفع الإصبع من إخفاء الآية التي ظهرت للتو
+        if(window.ReaderHifz && typeof ReaderHifz.noteLongPress === 'function') ReaderHifz.noteLongPress();
         if(!isNaN(surah) && !isNaN(ayah)) startLongPressPlayback(surah, ayah);
       }
     });

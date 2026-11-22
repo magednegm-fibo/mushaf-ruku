@@ -404,6 +404,7 @@
       },
       onPageChanged: function(i){
         Home.markPageVisited(i);
+        if(window.ReaderHifz) ReaderHifz.onPageChanged(i);
       },
       onAfterRender: function(){
         ReaderFavorites.updateFavButton();
@@ -426,7 +427,16 @@
         // on the freshly-rendered page for collisions once layout has
         // actually settled (double-rAF, wrapped inside scheduleResolveAll).
         if(window.MarkPlacementEngine) window.MarkPlacementEngine.scheduleResolveAll(els.ayahFlow);
+        if(window.ReaderHifz) ReaderHifz.onAfterRender();
       }
+    });
+  });
+
+  safeInit('ReaderHifz', function(){
+    ReaderHifz.init({
+      els: els,
+      state: state,
+      showToast: UI.showToast
     });
   });
 

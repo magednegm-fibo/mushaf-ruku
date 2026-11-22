@@ -289,6 +289,8 @@
       root: root,
       resolveTarget: function(target){
         if(state[currentWaqfVisibilityKey()] === false) return null; // العلامات معطّلة من الإعدادات لهذا الرسم
+        // في وضع الحفظ الآيات مخفية — لا قوائم تذكير بالضغط المطوّل
+        if(window.ReaderHifz && ReaderHifz.isActive && ReaderHifz.isActive()) return null;
         return target.closest ? target.closest('.quran-word') : null;
       },
       onPressStart: function(){

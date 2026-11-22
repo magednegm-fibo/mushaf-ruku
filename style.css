@@ -235,6 +235,41 @@ body{
   position:relative;
   width:max-content;
   max-width: 92%;
+  /* الضغط على اسم السورة يفعّل/يلغي وضع الحفظ */
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.surah-cartouche.hifz-active{
+  outline: 1.5px solid var(--emerald);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+body.night .surah-cartouche.hifz-active{
+  outline-color: #4CAF50;
+}
+/* زر "وضع المراجعة": اسم السورة داخل كبسولة (pill) خفيفة بنفس ألوان الأزرار
+   الجانبية (.fav-btn/.listen-btn) ليظهر أنه عنصر قابل للضغط (نقرة عادية).
+   الكبسولة على سطر الاسم فقط (inline) فلا تغيّر ارتفاع السطر ولا موضع الفاصل.
+   الوضع مفعّل = خلفية خضراء فاتحة فقط (بنفس لون النص). */
+.surah-cartouche > .surah-name-plain:first-child{
+  padding: 2px 20px;
+  border: 1px solid rgba(22,73,58,.4);
+  border-radius: 999px;
+  background: rgba(246,239,221,.7);
+  -webkit-tap-highlight-color: rgba(11,92,74,0.12);
+}
+.surah-cartouche.hifz-active{ outline:none; }
+/* مفعّل: يبقى لون الاسم كما هو، وتتغير الخلفية فقط إلى الأخضر الفاتح نفسه
+   المستخدم للآيات الظاهرة (.ayah-block.hifz-revealed). */
+.surah-cartouche.hifz-active > .surah-name-plain:first-child{
+  background: rgba(11,92,74,0.08);
+}
+body.night .surah-cartouche > .surah-name-plain:first-child{
+  background: rgba(28,28,30,.75);
+  border-color: rgba(255,255,255,.14);
+}
+body.night .surah-cartouche.hifz-active > .surah-name-plain:first-child{
+  background: rgba(76,175,80,0.12);
 }
 .surah-cartouche span{
   font-family: var(--font-quran);
@@ -1936,6 +1971,52 @@ body.night .listen-btn.active{ background:#4CAF50; border-color:#4CAF50; color:#
 .tafsir-btn svg{ width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.6; }
 .tafsir-btn.active{ color:#fff; background: var(--emerald); border-color: var(--emerald); }
 body.night .tafsir-btn{ background: rgba(28,28,30,.75); color:#F2F2F2; border-color:rgba(255,255,255,.14); }
+
+/* إخفاء نص الآية مع الإبقاء على رقم الآية (.ayah-num) والمساحة */
+.ayah-block.hifz-hidden .quran-word{
+  color: transparent !important;
+  text-shadow: none !important;
+  -webkit-text-fill-color: transparent !important;
+  user-select: none;
+}
+.ayah-block.hifz-hidden .quran-word *{
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  opacity: 0 !important;
+  visibility: hidden;
+}
+/* رقم الآية يبقى ظاهرًا دائمًا داخل الكتلة المخفية */
+.ayah-block.hifz-hidden .ayah-num{
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: inherit;
+  -webkit-text-fill-color: currentColor;
+}
+/* مكان الآية المخفية: خلفية خفيفة + خط منقّط سفلي (مثل خانة فراغ) ليظهر أنه قابل للضغط.
+   لا padding ولا حد جانبي حتى لا يتغير تدفق النص بين الإخفاء والإظهار. */
+.ayah-block.hifz-hidden{
+  background: rgba(169,121,59,0.06);
+  border-bottom: 1.5px dashed rgba(169,121,59,0.40);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background .2s ease;
+}
+body.night .ayah-block.hifz-hidden{
+  background: rgba(255,255,255,0.04);
+  border-bottom-color: rgba(255,255,255,0.26);
+}
+.ayah-block.hifz-revealed{
+  background: rgba(11,92,74,0.08);
+  border-radius: 4px;
+  transition: background .2s ease;
+}
+body.night .ayah-block.hifz-revealed{ background: rgba(76,175,80,0.12); }
+
+/* مؤشر لمس في وضع الحفظ: إظهار/إخفاء بالضغط */
+body.hifz-mode .ayah-block{
+  cursor: pointer;
+  -webkit-tap-highlight-color: rgba(11,92,74,0.15);
+}
 
 /* Currently-recited ayah highlight — CSS only, never touches the underlying
    Quranic text in data.js. Applied to the whole-ayah wrapper (.ayah-block)
