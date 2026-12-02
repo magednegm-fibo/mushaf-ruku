@@ -10,7 +10,13 @@ const CACHE = 'juzamma-v' + self.APP_VERSION;
 // Using absolute URLs as cache keys avoids "/" vs "/index.html" mismatches
 // that are common on Cloudflare Workers (workers.dev) vs GitHub Pages.
 function assetUrl(path){
-  var p = String(path || '').replace(/^\.\//, '');
+  // A directory reference must resolve from the worker's directory, not
+  // relative to sw.js itself. In particular, './' is the app scope root.
+  var raw = String(path == null ? '' : path);
+  if(raw === '' || raw === '.' || raw === './'){
+    return new URL('./', self.location.href).href;
+  }
+  var p = raw.replace(/^\.\//, '');
   return new URL(p, self.location.href).href;
 }
 
@@ -104,7 +110,7 @@ function isAppShellUrl(url){
 // Never allow an iframe/document such as ahkam-altajweed.html to overwrite it.
 function mirrorAppShell(cache, response, sourceUrl){
   if(!response || !response.ok || !isAppShellUrl(sourceUrl || assetUrl('index.html'))) return Promise.resolve();
-  var base = self.location.href.replace(/sw\.js(?:\?.*)?$/, '');
+  var base = new URL('./', self.location.href).href;
   var keys = [
     assetUrl('index.html'),
     assetUrl('./'),
@@ -231,42 +237,53 @@ function isNavigateRequest(request){
 
 // Never resolve to undefined — that produces ERR_FAILED in Chrome when
 // offline on workers.dev if no cache entry matched the navigation URL.
+function appShellUnavailableResponse(){
+  return new Response(
+    '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>مصحف الركوع</title></head><body style="font-family:sans-serif;padding:2rem;text-align:center">' +
+    '<h1>لا يمكن فتح المصحف دون اتصال</h1>' +
+    '<p>افتح التطبيق مرة واحدة وأنت متصل بالإنترنت حتى يتم حفظ الملفات على الجهاز، ثم أعد المحاولة.</p>' +
+    '</body></html>',
+    {
+      status: 503,
+      statusText: 'Offline',
+      headers: { 'Content-Type': 'text/html; charset=utf-8' }
+    }
+  );
+}
+
 function matchAppShell(){
-  var base = self.location.href.replace(/sw\.js(?:\?.*)?$/, '');
+  var base = new URL('./', self.location.href).href;
   var candidates = [
     assetUrl('index.html'),
     assetUrl('./'),
-    base + 'index.html',
     base,
+    base + 'index.html',
     base.replace(/\/$/, ''),
     self.registration && self.registration.scope
   ].filter(Boolean);
-  var chain = Promise.resolve(undefined);
-  candidates.forEach(function(key){
-    chain = chain.then(function(hit){
-      if(hit) return hit;
-      return caches.match(key);
+  // Restrict lookup to this release's cache. This prevents an obsolete
+  // shell from another cache from being selected during an update race.
+  return caches.open(CACHE).then(function(cache){
+    var chain = Promise.resolve(undefined);
+    candidates.forEach(function(key){
+      chain = chain.then(function(hit){
+        if(hit) return hit;
+        return cache.match(key, { ignoreSearch: true });
+      });
     });
-  });
-  return chain.then(function(hit){
-    if(hit) return hit;
-    return caches.match(assetUrl('index.html'), { ignoreSearch: true });
+    return chain.then(function(hit){
+      if(hit) return hit;
+      return cache.match(assetUrl('index.html'), { ignoreSearch: true });
+    });
   }).then(function(hit){
     if(hit) return hit;
     // Last resort: explicit Response so respondWith never gets undefined.
-    return new Response(
-      '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
-      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<title>مصحف الركوع</title></head><body style="font-family:sans-serif;padding:2rem;text-align:center">' +
-      '<h1>لا يمكن فتح المصحف دون اتصال</h1>' +
-      '<p>افتح التطبيق مرة واحدة وأنت متصل بالإنترنت حتى يتم حفظ الملفات على الجهاز، ثم أعد المحاولة.</p>' +
-      '</body></html>',
-      {
-        status: 503,
-        statusText: 'Offline',
-        headers: { 'Content-Type': 'text/html; charset=utf-8' }
-      }
-    );
+    return appShellUnavailableResponse();
+  }).catch(function(){
+    // Cache API failures must not reject the navigation response promise.
+    return appShellUnavailableResponse();
   });
 }
 
@@ -312,7 +329,12 @@ function offlineFallback(request){
   if(isTajweedDocument(request)){
     return matchTajweedCached(request).then(function(hit){
       return hit || tajweedUnavailableResponse();
-    });
+    }).catch(function(){ return tajweedUnavailableResponse(); });
+  }
+  // For an app-shell navigation, resolve the known shell key directly.
+  // Do not depend on a byte-for-byte match of the browser's navigation Request.
+  if(isNavigateRequest(request) && isAppShellUrl(request.url)){
+    return matchAppShell();
   }
   return caches.match(request).then(function(hit){
     if(hit) return hit;
@@ -321,6 +343,8 @@ function offlineFallback(request){
       if(isNavigateRequest(request)) return matchAppShell();
       return undefined;
     });
+  }).catch(function(){
+    return isNavigateRequest(request) ? matchAppShell() : undefined;
   });
 }
 
@@ -371,6 +395,16 @@ self.addEventListener('fetch', function(e){
   // ---- Document navigations: explicit offline path (Cloudflare Workers) ----
   // cache:'no-cache' bypasses HTTP/CDN stale copies so network-first is real.
   if(isNavigateRequest(e.request)){
+    // When the browser is already offline, never start a network-first fetch.
+    // Chromium can abort the navigation before a late rejected fetch promise
+    // settles; a direct cache response is deterministic in this state.
+    if(self.navigator && self.navigator.onLine === false){
+      e.respondWith(offlineFallback(e.request).then(function(hit){
+        return hit || matchAppShell();
+      }).catch(function(){ return matchAppShell(); }));
+      return;
+    }
+
     var navNetwork = fetch(e.request, { cache: 'no-cache' }).then(function(res){
       if(res && res.status === 200){
         var clone = res.clone();
@@ -384,13 +418,16 @@ self.addEventListener('fetch', function(e){
       }
       return res;
     });
+    var navTimeoutId;
+    var navTimeout = new Promise(function(_, reject){
+      navTimeoutId = setTimeout(function(){ reject(new Error('sw-network-timeout')); }, 4000);
+    });
     e.respondWith(
-      Promise.race([
-        navNetwork,
-        new Promise(function(_, reject){
-          setTimeout(function(){ reject(new Error('sw-network-timeout')); }, 4000);
-        })
-      ]).catch(function(){
+      Promise.race([navNetwork, navTimeout]).then(function(response){
+        clearTimeout(navTimeoutId);
+        return response;
+      }).catch(function(){
+        clearTimeout(navTimeoutId);
         if(isTajweedDocument(e.request)){
           return matchTajweedCached(e.request).then(function(hit){
             return hit || tajweedUnavailableResponse();
@@ -399,6 +436,12 @@ self.addEventListener('fetch', function(e){
         return offlineFallback(e.request).then(function(hit){
           // offlineFallback for navigations always yields a Response.
           return hit || matchAppShell();
+        });
+      }).catch(function(){
+        return new Response('Offline content unavailable', {
+          status: 503,
+          statusText: 'Offline',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         });
       })
     );

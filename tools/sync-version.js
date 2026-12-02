@@ -85,21 +85,21 @@ function updateReadme(ver) {
   const original = src;
 
   // رأس README: > الإصدار **1.0.704** — الإصدار الرسمي المستقر.
-  const reHeader = /(^>\s*الإصدار\s+\*\*)[\d.]+(\*\*\s*—\s*الإصدار الرسمي المستقر\.)/m;
+  const reHeader = /(^>\s*الإصدار\s+\*\*)[\d.]+(\*\*\s*—\s*(?:الإصدار الرسمي المستقر|إصدار صيانة \(بانتظار تحقق Playwright\))\.)/m;
   if (!reHeader.test(src)) {
     throw new Error('لم يُعثر على إصدار README في رأس الملف (السطر التعريفي الأول)');
   }
   src = src.replace(reHeader, '$1' + ver + '$2');
 
   // قسم الإصدار الحالي: **الإصدار:** 1.0.704 — الإصدار الرسمي المستقر
-  const reCurrent = /(\*\*الإصدار:\*\*\s*)[\d.]+(\s*—\s*الإصدار الرسمي المستقر)/;
+  const reCurrent = /(\*\*الإصدار:\*\*\s*)[\d.]+(\s*—\s*(?:الإصدار الرسمي المستقر|إصدار صيانة \(بانتظار تحقق Playwright\)))/;
   if (!reCurrent.test(src)) {
     throw new Error('لم يُعثر على سطر «الإصدار» في قسم الإصدار الحالي في README.md');
   }
   src = src.replace(reCurrent, '$1' + ver + '$2');
 
   // ملاحظة الإصدار الحالي داخل سجل التغييرات.
-  const reNote = /(الإصدار الحالي الرسمي المستقر هو \*\*)[\d.]+(\*\*)/;
+  const reNote = /((?:الإصدار الحالي الرسمي المستقر هو|الإصدار الحالي في حزمة الصيانة هو) \*\*)[\d.]+(\*\*)/;
   if (!reNote.test(src)) {
     throw new Error('لم يُعثر على ملاحظة الإصدار الحالي في README.md');
   }
@@ -121,9 +121,9 @@ function collectVersions() {
   const statusCurrentVersion = statusCurrentVersionM ? statusCurrentVersionM[1] : null;
 
   const readmeSrc = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-  const readmeHeaderM = readmeSrc.match(/^>\s*الإصدار\s+\*\*([\d.]+)\*\*\s*—\s*الإصدار الرسمي المستقر\./m);
-  const readmeM1 = readmeSrc.match(/\*\*الإصدار:\*\*\s*([\d.]+)\s*—\s*الإصدار الرسمي المستقر/);
-  const readmeM2 = readmeSrc.match(/الإصدار الحالي الرسمي المستقر هو \*\*([\d.]+)\*\*/);
+  const readmeHeaderM = readmeSrc.match(/^>\s*الإصدار\s+\*\*([\d.]+)\*\*\s*—\s*(?:الإصدار الرسمي المستقر|إصدار صيانة \(بانتظار تحقق Playwright\))\./m);
+  const readmeM1 = readmeSrc.match(/\*\*الإصدار:\*\*\s*([\d.]+)\s*—\s*(?:الإصدار الرسمي المستقر|إصدار صيانة \(بانتظار تحقق Playwright\))/);
+  const readmeM2 = readmeSrc.match(/(?:الإصدار الحالي الرسمي المستقر هو|الإصدار الحالي في حزمة الصيانة هو) \*\*([\d.]+)\*\*/);
   const readmeHeader = readmeHeaderM ? readmeHeaderM[1] : null;
   const readme1 = readmeM1 ? readmeM1[1] : null;
   const readme2 = readmeM2 ? readmeM2[1] : null;

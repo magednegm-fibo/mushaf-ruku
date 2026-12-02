@@ -80,7 +80,7 @@ check(
 );
 
 const readmeSrc = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-const readmeHeaderM = readmeSrc.match(/^>\s*الإصدار\s+\*\*([\d.]+)\*\*\s*—\s*الإصدار الرسمي المستقر\./m);
+const readmeHeaderM = readmeSrc.match(/^>\s*الإصدار\s+\*\*([\d.]+)\*\*\s*—\s*(?:الإصدار الرسمي المستقر|إصدار صيانة \(بانتظار تحقق Playwright\))\./m);
 const readmeHeader = readmeHeaderM ? readmeHeaderM[1] : null;
 check(
   'README.md رأس الملف «الإصدار» === version.js',
@@ -88,7 +88,7 @@ check(
   'README.md(header)=' + readmeHeader
 );
 
-const readmeM1 = readmeSrc.match(/\*\*الإصدار:\*\*\s*([\d.]+)\s*—\s*الإصدار الرسمي المستقر/);
+const readmeM1 = readmeSrc.match(/\*\*الإصدار:\*\*\s*([\d.]+)\s*—\s*(?:الإصدار الرسمي المستقر|إصدار صيانة \(بانتظار تحقق Playwright\))/);
 const readme1 = readmeM1 ? readmeM1[1] : null;
 check(
   'README.md «**الإصدار:** …» === version.js',
@@ -96,10 +96,10 @@ check(
   'README.md(الإصدار)=' + readme1
 );
 
-const readmeM2 = readmeSrc.match(/الإصدار الحالي الرسمي المستقر هو \*\*([\d.]+)\*\*/);
+const readmeM2 = readmeSrc.match(/(?:الإصدار الحالي الرسمي المستقر هو|الإصدار الحالي في حزمة الصيانة هو) \*\*([\d.]+)\*\*/);
 const readme2 = readmeM2 ? readmeM2[1] : null;
 check(
-  'README.md «الإصدار الحالي الرسمي المستقر» === version.js',
+  'README.md «الإصدار الحالي» === version.js',
   readme2 === expected,
   'README.md(ملاحظة)=' + readme2
 );
