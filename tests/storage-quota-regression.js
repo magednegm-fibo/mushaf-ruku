@@ -11,6 +11,7 @@ function bootStorageManager(options = {}) {
   const data = new Map();
   let writes = 0;
   let toasts = [];
+  let uiReady = options.uiReady !== false;
   const storage = {
     getItem(key) {
       if (options.failReads) throw new Error('Storage access denied');
@@ -45,16 +46,31 @@ function bootStorageManager(options = {}) {
       waqfKey: () => 'waqf_uthmani',
       waqfKeyForStyle: () => 'waqf_uthmani'
     },
-    UI: { showToast(message) { toasts.push(message); } }
+    UI: { showToast(message) {
+      if (!uiReady) return false;
+      toasts.push(message);
+      return true;
+    } }
   };
   vm.runInNewContext(source, { window, localStorage: storage, Date, JSON, Object, Array, String, Error });
-  return { manager: window.StorageManager, data, toasts, get writes() { return writes; } };
+  return { manager: window.StorageManager, data, toasts, setUIReady(value) { uiReady = value; }, get writes() { return writes; } };
 }
 
 test('QuotaExceededError is contained and saveSettings reports failure', () => {
   const env = bootStorageManager({ quotaExceeded: true });
   const result = env.manager.saveSettings({ page: 12, night: true });
   assert.equal(result, false);
+  assert.equal(env.toasts.length, 1);
+  assert.match(env.toasts[0], /التخزين ممتلئة/);
+});
+
+test('startup migration quota failures before UI.init do not throw or suppress a later warning', () => {
+  const env = bootStorageManager({ quotaExceeded: true, uiReady: false });
+  assert.doesNotThrow(() => env.manager.loadSettings());
+  assert.equal(env.toasts.length, 0);
+
+  env.setUIReady(true);
+  assert.equal(env.manager.saveSettings({ page: 3 }), false);
   assert.equal(env.toasts.length, 1);
   assert.match(env.toasts[0], /التخزين ممتلئة/);
 });

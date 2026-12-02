@@ -44,18 +44,23 @@
   // -----------------------------------------------------------------
   var toastTimer = null;
   function positionToastAboveKeyboard(){
-    if(!els.toast || !window.visualViewport) return;
+    if(!els || !els.toast || !window.visualViewport) return;
     var vv = window.visualViewport;
     var keyboardHeight = window.innerHeight - (vv.height + vv.offsetTop);
     els.toast.style.bottom = (24 + Math.max(0, keyboardHeight)) + 'px';
   }
   function showToast(msg){
-    if(!els.toast) return;
+    // Storage migrations can fail before app.js calls UI.init().
+    // A pre-init notification must never abort application startup.
+    if(!els || !els.toast) return false;
     els.toast.textContent = msg;
     positionToastAboveKeyboard();
     els.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ els.toast.classList.remove('show'); }, 1800);
+    toastTimer = setTimeout(function(){
+      if(els && els.toast) els.toast.classList.remove('show');
+    }, 1800);
+    return true;
   }
 
   // -----------------------------------------------------------------

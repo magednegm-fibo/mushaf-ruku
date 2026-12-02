@@ -14,6 +14,33 @@ async function waitForAppReady(page) {
   }, { timeout: 15_000 });
 }
 
+
+/**
+ * Wait until the installed Service Worker is active and controls this page.
+ * Offline navigation tests must not disconnect the browser before this point.
+ */
+async function waitForServiceWorkerControl(page) {
+  const supported = await page.evaluate(() => 'serviceWorker' in navigator);
+  if (!supported) throw new Error('Service Worker is unavailable in this browser context');
+
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.waitForFunction(() => {
+    const controller = navigator.serviceWorker && navigator.serviceWorker.controller;
+    return !!(controller && controller.state === 'activated');
+  }, { timeout: 20_000 });
+
+  return page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return {
+      scope: registration && registration.scope,
+      active: !!(registration && registration.active),
+      controlled: !!navigator.serviceWorker.controller
+    };
+  });
+}
+
 /**
  * يفتح شاشة القارئ من الزر "استكمال آخر قراءة" أو أول ركوع
  */
@@ -64,6 +91,7 @@ async function closePanel(page) {
 
 module.exports = {
   waitForAppReady,
+  waitForServiceWorkerControl,
   openReader,
   openSettings,
   closePanel,

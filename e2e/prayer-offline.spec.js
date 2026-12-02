@@ -6,17 +6,15 @@
 // لا يعتمد على شبكة خارجية بعد مرحلة التثبيت الأولى.
 
 const { test, expect } = require('@playwright/test');
-const { waitForAppReady } = require('./helpers');
+const { waitForAppReady, waitForServiceWorkerControl } = require('./helpers');
 
 test.describe('Prayer/Qibla offline without prior open', () => {
   test('prayer.js precached — opens offline on first use', async ({ page, context }) => {
     // 1) Fresh online visit: install SW + precache (includes prayer.js)
     await waitForAppReady(page);
 
-    // انتظر جاهزية SW ثم ظهور prayer.js (CORE sequential precache)
-    await page.waitForFunction(() => {
-      return !!(navigator.serviceWorker && navigator.serviceWorker.controller);
-    }, { timeout: 20_000 }).catch(() => {});
+    // لا ننتقل Offline قبل أن يصبح العامل نشطًا ومتحكمًا في الصفحة.
+    await waitForServiceWorkerControl(page);
 
     let precached = { ok: false };
     const deadline = Date.now() + 45_000;
@@ -52,12 +50,12 @@ test.describe('Prayer/Qibla offline without prior open', () => {
 
     // 2) لم يُفتح تبويب الصلاة بعد — انتقل Offline
     await context.setOffline(true);
-
-    // 3) Reload offline
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#homeScreen:not(.hidden), #readerScreen:not(.hidden)', {
-      timeout: 15_000,
-    });
+    try {
+      // 3) Reload offline — cached shell + controlling SW must serve navigation.
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#homeScreen:not(.hidden), #readerScreen:not(.hidden)', {
+        state: 'visible', timeout: 15_000,
+      });
 
     // 4) افتح دليل القارئ → تبويب الصلاة (أول استخدام offline)
     const guideTile = page.locator('#tileWaqfGuide');
@@ -95,6 +93,8 @@ test.describe('Prayer/Qibla offline without prior open', () => {
     const qiblaBits = page.locator('#prayerQiblaAngle2, #prayerOpenCompassBtn, #prayerCompassRose');
     expect(await qiblaBits.count()).toBeGreaterThan(0);
 
-    await context.setOffline(false);
+    } finally {
+      await context.setOffline(false);
+    }
   });
 });

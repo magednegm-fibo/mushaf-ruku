@@ -10,7 +10,7 @@
 // 7. فتح التطبيق Offline
 
 const { test, expect } = require('@playwright/test');
-const { waitForAppReady, openReader, openSettings, closePanel } = require('./helpers');
+const { waitForAppReady, waitForServiceWorkerControl, openReader, openSettings, closePanel } = require('./helpers');
 
 test.describe('مصحف الركوع — سيناريوهات أساسية', () => {
 
@@ -200,32 +200,36 @@ test.describe('مصحف الركوع — سيناريوهات أساسية', () 
   // 7. فتح التطبيق Offline
   // --------------------------------------------------------------------------
   test('7. فتح التطبيق Offline بعد التحميل الأول', async ({ page, context }) => {
-    // أول زيارة أونلاين لتسجيل SW وتخزين الأصول
+    // أول زيارة أونلاين: لا نفصل الاتصال إلا بعد تفعيل SW وسيطرته على الصفحة.
     await waitForAppReady(page);
     await openReader(page);
-    await page.waitForTimeout(2000); // أعطِ SW وقتًا للكاش
+    await waitForServiceWorkerControl(page);
 
-    // تأكد أن SW مسجّل
-    const swReady = await page.evaluate(async () => {
-      if (!('serviceWorker' in navigator)) return false;
-      const reg = await navigator.serviceWorker.getRegistration();
-      return !!reg;
+    const shellCached = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      const cacheNames = await caches.keys();
+      for (const name of cacheNames) {
+        const cache = await caches.open(name);
+        const shell = await cache.match(new URL('./index.html', location.href).href) ||
+          await cache.match(new URL('./', location.href).href);
+        if (shell) return { cached: true, active: !!(registration && registration.active) };
+      }
+      return { cached: false, active: !!(registration && registration.active) };
     });
-    // قد لا يعمل SW على file:// أو بعض البيئات، لذا لا نفشل حتمًا
+    expect(shellCached.active).toBeTruthy();
+    expect(shellCached.cached).toBeTruthy();
 
-    // انتقل إلى وضع offline
     await context.setOffline(true);
-
-    // أعد تحميل الصفحة
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1500);
-
-    // يجب أن تظهر الشاشة الرئيسية أو القارئ حتى بدون إنترنت
-    const homeVisible = await page.locator('#homeScreen:not(.hidden)').isVisible().catch(() => false);
-    const readerVisible = await page.locator('#readerScreen:not(.hidden)').isVisible().catch(() => false);
-    expect(homeVisible || readerVisible).toBeTruthy();
-
-    // إعادة الاتصال
-    await context.setOffline(false);
+    try {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#homeScreen:not(.hidden), #readerScreen:not(.hidden)', {
+        state: 'visible', timeout: 15_000
+      });
+      const homeVisible = await page.locator('#homeScreen:not(.hidden)').isVisible().catch(() => false);
+      const readerVisible = await page.locator('#readerScreen:not(.hidden)').isVisible().catch(() => false);
+      expect(homeVisible || readerVisible).toBeTruthy();
+    } finally {
+      await context.setOffline(false);
+    }
   });
 });

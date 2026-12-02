@@ -29,20 +29,20 @@ test.describe('Mobile viewport and touch', () => {
 
 test.describe('Storage exhaustion recovery', () => {
   test('app remains usable and displays a save warning when localStorage quota is exhausted', async ({ page }) => {
-    await page.addInitScript(() => {
-      const originalSetItem = Storage.prototype.setItem;
-      Storage.prototype.setItem = function(key, value) {
-        const error = new DOMException('The quota has been exceeded.', 'QuotaExceededError');
-        throw error;
-      };
-      window.__restoreStorageForTest = () => { Storage.prototype.setItem = originalSetItem; };
-    });
-
+    // Let app startup and one-time storage migrations complete normally.
+    // Then simulate quota exhaustion only for the user-facing save operation.
     await waitForAppReady(page);
     await openReader(page);
     await expect(page.locator('#ayahFlow')).toBeVisible();
 
-    // A blocked write must not take down navigation or the reader UI.
+    await page.evaluate(() => {
+      const originalSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      };
+      window.__restoreStorageForTest = () => { Storage.prototype.setItem = originalSetItem; };
+    });
+
     const state = await page.evaluate(() => ({
       readerVisible: !document.getElementById('readerScreen').classList.contains('hidden'),
       storageManagerAvailable: !!window.StorageManager
@@ -54,6 +54,8 @@ test.describe('Storage exhaustion recovery', () => {
       window.StorageManager.saveSettings({ page: 4, fontStyle: 'uthmani' })
     );
     expect(saveResult).toBe(false);
+    await expect(page.locator('#toast')).toHaveClass(/show/);
+    await expect(page.locator('#readerScreen')).toBeVisible();
   });
 });
 

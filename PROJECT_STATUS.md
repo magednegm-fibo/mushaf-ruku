@@ -1,6 +1,6 @@
 # Project Status
 
-**الإصدار الحالي:** 1.0.970  
+**الإصدار الحالي:** 1.0.971  
 **آخر تحديث للتوثيق:** 2026-12-01
 
 ## الحالة الحالية ونطاق التحقق (1.0.970)
@@ -2815,7 +2815,7 @@ Root cause: طلبات التنقّل offline كانت قد تُرجع `undefine
 
 ## Project Metrics
 
-- **Current Version:** 1.0.970 (يُراجع من `version.js` و`package.json` و`manifest.json`).
+- **Current Version:** 1.0.971 (يُراجع من `version.js` و`package.json` و`manifest.json`).
 - **Node tests:** توجد اختبارات Node ضمن `tests/`؛ العدد والنتيجة يجب أن يؤخذا من تشغيل `npm test` على الحزمة الحالية، لا من أرقام تاريخية.
 - **Playwright:** توجد اختبارات E2E ضمن `e2e/`؛ لا تُسجّل PASS إلا بعد تشغيلها فعليًا في CI أو بيئة محلية مجهزة.
 - **CI:** إعداد GitHub Actions موجود في `.github/workflows/ci.yml`. وجود الملف لا يثبت نجاح Workflow؛ يجب مراجعة نتيجة تشغيل GitHub Actions.

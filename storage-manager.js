@@ -40,9 +40,12 @@
   function notifyWriteFailure(){
     var now = Date.now();
     if(now - lastFailureNotifyTs < NOTIFY_THROTTLE_MS) return;
-    lastFailureNotifyTs = now;
     if(window.UI && typeof window.UI.showToast === 'function'){
-      window.UI.showToast('تعذّر حفظ التغييرات، قد تكون مساحة التخزين ممتلئة أو المتصفح يعمل في وضع التصفح الخاص');
+      var shown = window.UI.showToast('تعذّر حفظ التغييرات، قد تكون مساحة التخزين ممتلئة أو المتصفح يعمل في وضع التصفح الخاص');
+      // UI.showToast returns false until UI.init() has supplied its elements.
+      // Keep the notification eligible so a later, user-triggered failed save
+      // can still alert the user after startup has completed.
+      if(shown !== false) lastFailureNotifyTs = now;
     }
   }
   function writeJSON(key, value){
