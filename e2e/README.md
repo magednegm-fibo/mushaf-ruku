@@ -2,15 +2,15 @@
 
 ## الغرض وحدود التغطية
 
-هذا المجلد يحتوي اختبارات تعمل داخل متصفح حقيقي عبر Playwright. وجود الاختبار في المستودع لا يعني أنه نُفّذ أو اجتاز؛ يجب تسجيل نتيجة التشغيل وتاريخها بصورة منفصلة.
+هذا المجلد يحتوي اختبارات تعمل داخل متصفح حقيقي عبر Playwright. يشغّل GitHub Actions الاختبارات تلقائيًا عند كل `push` و`pull_request`، ويمكن تشغيله يدويًا من تبويب Actions عبر `workflow_dispatch`. وجود الاختبار في المستودع لا يعني وحده أنه اجتاز؛ المرجع هو نتيجة تشغيل الـ workflow لكل commit.
 
-| المجال | الاختبار الموجود | حالة التحقق في مراجعة 1.0.946 |
+| المجال | الاختبار الموجود | حالة التحقق المسجلة في التوثيق |
 |---|---|---|
-| فتح التطبيق Offline بعد زيارة Online | `basic-scenarios.spec.js` | موجود؛ لم يُشغّل Playwright في هذه المراجعة |
-| الصلاة/القبلة Offline عند أول فتح للتبويب | `prayer-offline.spec.js` | اختبار Node البنيوي 16/16 ناجح؛ اختبار المتصفح لم يُشغّل |
-| عرض الهاتف وعدم التمرير الأفقي | `mobile-storage-sw.spec.js` | موجود لمحاكاة Pixel 7 وiPhone 13؛ لم يُشغّل |
-| فشل الكتابة بسبب `QuotaExceededError` | `storage-quota-regression.js` + اختبار E2E | Node 4/4 ناجح؛ E2E لم يُشغّل |
-| دورة حياة Service Worker | `sw-update-lifecycle-regression.js` + اختبار E2E | Node 4/4 ناجح؛ E2E لم يُشغّل |
+| فتح التطبيق Offline بعد زيارة Online | `basic-scenarios.spec.js` | موجود؛ يُشغّل آليًا ضمن CI بعد دفع التغيير |
+| الصلاة/القبلة Offline عند أول فتح للتبويب | `prayer-offline.spec.js` | اختبار Node بنيوي موجود؛ اختبار المتصفح يُشغّل آليًا ضمن CI |
+| عرض الهاتف وعدم التمرير الأفقي | `mobile-storage-sw.spec.js` | موجود لمحاكاة Pixel 7 وiPhone 13؛ يُشغّل آليًا ضمن CI |
+| فشل الكتابة بسبب `QuotaExceededError` | `storage-quota-regression.js` + اختبار E2E | Node وE2E ضمن CI |
+| دورة حياة Service Worker | `sw-update-lifecycle-regression.js` + اختبار E2E | Node وE2E ضمن CI |
 | التحديث الفعلي من عامل قديم إلى عامل جديد مع تبويب قديم | لا يوجد اختبار قبول كامل حاليًا | غير مثبت |
 | الصوت الفعلي على أجهزة Android/iOS | لا يوجد اختبار جهاز فعلي | غير مثبت |
 | GPS والبوصلة والحساسات الفعلية | اختبارات صلاحيات/واجهة فقط | يلزم اختبار جهاز فعلي |
@@ -35,6 +35,22 @@ npx playwright install webkit
 npx playwright install-deps chromium
 npx playwright install-deps webkit
 ```
+
+## التشغيل الآلي (GitHub Actions)
+
+الملف: `.github/workflows/ci.yml`
+
+يعمل الـ workflow عند:
+- كل `push` إلى المستودع.
+- كل `pull_request` (بما في ذلك تحديثات الـ PR).
+- التشغيل اليدوي عبر `workflow_dispatch`.
+
+ترتيب بوابة CI (`npm run test:ci`):
+1. `npm run version:check` — يمنع اختلاف أرقام الإصدار.
+2. `npm run test:unit` — يشغّل اختبارات Node.
+3. `npm run test:e2e` — يشغّل مشاريع Chromium وMobile Chromium وMobile WebKit، بما فيها سيناريوهات Offline وService Worker الموجودة.
+
+عند الفشل، يفشل الـ job ويُرفع تقرير Playwright وملفات الفشل كـ Artifact لمدة 14 يومًا. نجاح محاكاة WebKit لا يثبت التوافق على جهاز iPhone فعلي.
 
 ## التشغيل
 
@@ -95,7 +111,7 @@ node tests/sw-update-lifecycle-regression.js
 npm run version:check
 ```
 
-هذه الاختبارات لا تستبدل E2E. الاختبارات البنيوية تفحص الكود وشروطه، بينما E2E تتحقق من السلوك داخل المتصفح. ولا يُعلن اجتياز E2E إلا بعد تشغيل Playwright فعليًا وتسجيل النتائج.
+هذه الاختبارات لا تستبدل E2E. الاختبارات البنيوية تفحص الكود وشروطه، بينما E2E تتحقق من السلوك داخل المتصفح. لا يُعلن اجتياز E2E إلا بناءً على نتيجة ناجحة فعلية في GitHub Actions للـ commit المعني.
 
 ## سياسة تسجيل النتائج
 

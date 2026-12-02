@@ -1,9 +1,37 @@
 # Project Status
 
-**الإصدار الحالي:** 1.0.962  
-**آخر تحديث للتوثيق:** 2026-11-13
+**الإصدار الحالي:** 1.0.970  
+**آخر تحديث للتوثيق:** 2026-12-01
 
-## الحالة الحالية ونطاق التحقق (1.0.947)
+## الحالة الحالية ونطاق التحقق (1.0.970)
+
+### تغييرات الإصدار 1.0.970
+
+- تحديث `tools/sync-version.js` لمزامنة وفحص حقل `Current Version` داخل `PROJECT_STATUS.md`، وليس فقط حقل «الإصدار الحالي» في أعلى الملف.
+- توسيع `tests/version-sync-regression.js` لاختبار الحقلين؛ اجتاز الاختبار السلبي بعد تغيير `Current Version` عمدًا إلى قيمة قديمة، ثم اجتاز الفحص بعد إعادته إلى الإصدار الصحيح.
+- لا تغييرات على نص القرآن أو بيانات علامات الوقف أو منطق التطبيق أو إعدادات PWA.
+
+### تغييرات الإصدار 1.0.969
+
+- إزالة `orientation: portrait` من `manifest.json` كاختبار تشخيصي منخفض المخاطر لمشكلة توقف التطبيق المثبّت على بعض أجهزة Android 8.
+- لم يعد الـ manifest يفرض اتجاه الشاشة؛ بقية خصائص الهوية والتشغيل والنطاق النسبية كما هي.
+- إضافة تحقق انحدار يضمن غياب خاصية `orientation`.
+- هذا التغيير اختبار A/B تشخيصي، وليس إثباتًا أن `orientation` هو سبب التعطل؛ يلزم اختبار التثبيت والتشغيل على جهاز Android 8 متأثر.
+- لا تغييرات على نص القرآن أو بيانات علامات الوقف أو منطق التطبيق أو دورة حياة Service Worker.
+
+### تغييرات الإصدار 1.0.968
+
+- رفع إصدار التطبيق إلى 1.0.968 لتفعيل مساحة Cache جديدة مشتقة من `version.js`.
+- الإبقاء على `manifest.json` بمسارات نسبية (`id: ./`, `start_url: ./index.html`, `scope: ./`) لتعمل الهوية ونقطة التشغيل والنطاق على GitHub Pages تحت `/mushaf-ruku/` وعلى الاستضافات المنشورة من الجذر مثل `workers.dev`.
+- توثيق اختبار `tests/pwa-manifest-scope-regression.js` باسمه الفعلي في README؛ يتحقق من حل المسارات على الاستضافة الجذرية والمسار الفرعي.
+- لا تغييرات على نص القرآن أو بيانات علامات الوقف أو منطق التطبيق أو دورة حياة Service Worker.
+
+### تغييرات الإصدار 1.0.965
+
+- يستخدم شرط Playwright في `.github/workflows/ci.yml` قيمة `github.event.repository.default_branch`؛ لا يفترض اسمًا ثابتًا للفرع الأساسي.
+- تستمر اختبارات Node وفحص تطابق الإصدار عند كل `push` و`Pull Request`، بينما يعمل Playwright عند الدفع إلى الفرع الأساسي أو التشغيل اليدوي.
+- `npm run test:ci` مخصص للتشغيل المحلي الكامل، والـ workflow يشغّل مراحل CI منفصلة للتحكم في توقيت Playwright.
+- لم تتغير ملفات التطبيق أو نصوص القرآن أو بيانات علامات الوقف.
 
 ### سلوك التحميل المعتمد حاليًا
 
@@ -14,7 +42,7 @@
 - `prayer.js` موجود في `CORE_ASSETS` و`DYNAMIC_ASSETS` في `sw.js`. ملفات Core تُخزّن بالتتابع، ويُرفض تثبيت العامل الجديد إذا لم يكتمل تخزينها. بقية الأصول تُخزّن Best-effort.
 - `radio-player.js` يمكن أن يكون Lazy-loaded من ناحية التنفيذ، وفي الوقت نفسه Precached من ناحية التخزين؛ هذان مفهومان مختلفان ولا يوجد تعارض بينهما.
 
-### نتائج الاختبارات التي نُفذت لهذه المراجعة (1.0.947)
+### نتائج الاختبارات الموثقة في هذه المراجعة (1.0.947) — مرجع تاريخي
 
 | الاختبار | النتيجة |
 |---|---:|
@@ -53,7 +81,7 @@
 - التغيير التوثيقي البحت لا يستلزم رفع رقم التطبيق أو تغيير كاش Service Worker.
 - لا تعدّل سجل الإصدارات التاريخي لإظهار سلوك قديم على أنه السلوك الحالي؛ أضف توضيحًا يحدد الإصدار الذي استبدل ذلك السلوك.
 
-الإصدار 1.0.947 يتضمن تحديث رقم الإصدار واختبارات السجاوندي والتوثيق. لم تتغير نصوص القرآن أو بيانات علامات الوقف أو مخطط التخزين.
+الإصدار الحالي الموثق في هذه الحزمة هو 1.0.970. اجتازت اختبارات Node عدد 37/37، بما فيها `tests/pwa-manifest-scope-regression.js`، كما اجتاز `npm run version:check`. لم يتم تشغيل Playwright أو اختبار تثبيت فعلي على Android 8 ضمن هذه المراجعة. في 1.0.965 تم تحديث شرط Playwright ليستخدم اسم الفرع الأساسي المحدد في إعدادات المستودع بدل افتراض `main`. لم تُعدّل نصوص القرآن أو بيانات علامات الوقف أو سلوك التطبيق.
 
 ---
 
@@ -2585,47 +2613,29 @@ Root cause: طلبات التنقّل offline كانت قد تُرجع `undefine
 
 ## Pending
 
-### 1. ز × صلي — 34 موضعًا نشطًا
+لا توجد حاليًا بنود Pending موثقة وقابلة للتنفيذ في إصدار 1.0.963 ضمن نطاق علامات الوقف.
 
-استبعاد **معلَّق** (قابل للتراجع) في `DEFAULT_MARK_MANUAL_EXCLUSIONS['ZAY_JAWAZ']`.  
-الطلب الأصلي: عدم التلوين إلا بعد مراجعة كل موضع في «علل الوقوف» للسجاوندي.
-
-أمثلة للاختبار: `2:168:8`، `73:20:48`.
-
-القائمة الكاملة في `readerManager.js` تحت مفتاح `ZAY_JAWAZ` داخل `DEFAULT_MARK_MANUAL_EXCLUSIONS`.
-
-### 2. تعارض داخلي غير محسوم: `11:46:10` (قد قيل × ز)
-
-نفس الكلمة مصنَّفة قد قيل وز معًا؛ لا قرار نهائي بعد.  
-مستبعدة تلقائيًا من الطرفين عبر آلية التعارض الداخلي (`DEFAULT_MARK_CONFLICT_KEYS`) مع `console.warn`.
+تم إغلاق عناصر المتابعة القديمة التي كانت تعتمد على آليات وملفات من بنية سابقة، وأُخرجت من قائمة العمل النشطة بعد اعتماد بنية البيانات الحالية. هذا تنظيف لسجل المهام وليس حكمًا رجعيًا على صحة كل حالة تاريخية. لا يُعاد فتح أي حالة إلا عند ظهور خلل قابل لإعادة الإنتاج في الإصدار الحالي، مع تحديد الموضع والنتيجة الفعلية المتوقعة.
 
 ---
 
 ## Deferred / Out of Scope
 
-- **لا تعديل يدوي على `data.js` أو `waqf-positions.js`** — قيد مطلق.  
-  أي تصحيح عرض يُطبَّق وقت الرسم فقط في `readerManager.js`  
-  (`DEFAULT_MARK_MANUAL_*`، `DEFAULT_MARK_CONFLICT_RESOLUTIONS`، `WORD_MARK_CORRECTIONS`).
-- **الـ ZIP الجاهز للنشر هو مصدر الحقيقة** — أي إصلاح لا يُعتبر مكتملًا إلا بعد التحقق داخل الـ ZIP المعبَّأ نفسه.
-- **نص القرآن لا يُعدَّل أبدًا** (حتى عند أخطاء محتملة في مصدر QUL مثل 5:7).
-- ميزات مستقبلية مذكورة في README (ورد اليوم، إحصائيات، توسيع التلاوة) — خارج نطاق عمل علامات الوقف الحالي.
+- لا تُعد الملفات أو المفاتيح القديمة الخاصة بطبقات الاستبعاد والتعارض مصدرًا صالحًا للتعديل في الإصدار الحالي.
+- لا تُنشأ بدائل للملفات المحذوفة لمجرد ورود أسمائها في توثيق تاريخي.
+- نص القرآن وبيانات علامات الوقف المعتمدة لا تُعدّل ضمن تنظيف التوثيق.
+- أي تغيير وظيفي لاحق يجب أن يستند إلى خلل مثبت في الحزمة الحالية، ويُختبر قبل دمجه.
+- الـ ZIP النهائي هو artifact الإصدار؛ يجب التحقق من التغييرات داخل الحزمة نفسها.
 
 ---
 
-## Notes — قرارات تصميم معتمدة
+## Notes — البنية المعتمدة في الإصدار الحالي
 
-1. **سياسة لا / صلي النهائية:** أي علامة ط/ص/ز/ق/قف/ج تتقاطع فعليًا (غير آخر كلمة) مع لا أو صلي → استبعاد نهائي من التلوين، بلا استثناءات فردية.
-2. **آخر كلمة في الآية:** لا تُلوَّن بعلامة وقف افتراضية (طلب مباشر صريح لكل الأنواع).
-3. **التعانق (MUANAQAH):** ليس استبعادًا تلقائيًا؛ يحتاج معرفة الطرف الآخر (رأس آية؟ قوة العلامة؟). عند تعادل تام (ج×ج) يُحسم بالمراجعة البصرية.
-4. **ترتيب القوة الداخلي (عند تعارض نوعين على نفس الكلمة بلا طرف ثالث):**  
-   ط / قف > ج > ز > ق > ص  
-   (مع قرارات فردية موثَّقة في `DEFAULT_MARK_CONFLICT_RESOLUTIONS` عند الحاجة).
-5. **ألوان التلوين الافتراضي:**
-   - أزرق (`#1565C0` / ليلي `#64B5F6`): ط، قف
-   - أخضر (`#2E7D32` / ليلي `#81C784`): ص، ز، ق
-   - بني / ذهبي (`#A9793B` / ليلي `#C9A227`): ج — نفس درجة لون دائرة ع أسفل الصفحة (نهاري)
-   - أحمر: م (وقف لازم)
-6. **تصحيحات العرض لا تُكتب في بيانات المصدر** — تبقى في `readerManager.js` فقط.
+1. `madinah-sajawandi.js` هو مصدر بيانات مواضع السجاوندي المعتمد لمصحف المدينة في هذه الحزمة.
+2. `madinah-circle-heads.js` هو مصدر بيانات رؤوس الآيات المعتمد.
+3. `readerManager.js` يحتوي منطق العرض وتصحيح النص المحدد وقت التشغيل؛ ومن أمثلته `WAQF_MARK_CORRECTIONS`. لا تُستخدم طبقات الاستبعاد والتعارض القديمة في بنية الإصدار الحالي.
+4. لا تُستنتج قواعد معالجة التعارضات الحالية من سجل الإصدارات التاريخي؛ عند أي خلل جديد يجب فحص البيانات الحالية ومسار العرض الفعلي واختبار الحالة المحددة.
+5. تنظيف هذا الملف لا يغيّر بيانات المصحف أو منطق التلوين أو نص القرآن.
 
 ---
 
@@ -2649,12 +2659,13 @@ Root cause: طلبات التنقّل offline كانت قد تُرجع `undefine
 
 | ملف | الدور |
 |---|---|
-| `readerManager.js` | جداول الاستبعاد/الإضافة/حسم التعارض + بناء خرائط التلوين |
-| `waqf-positions.js` | مصدر المواضع (مولَّد — لا يُعدَّل يدويًا) |
-| `sila-positions.js` | مواضع صلي (مرجع للتعارض، لا تلوين مستقل) |
-| `tests/default-waqf-mutlaq-marks-regression.js` | فحوصات الارتداد — يجب أن تبقى `FAIL: 0` |
-| `style.css` | ألوان `.has-default-*` |
-| `version.js` + `manifest.json` | رفع الرقم مع كل إصدار يمس العرض أو البيانات |
+| `madinah-sajawandi.js` | بيانات مواضع السجاوندي المعتمدة لمصحف المدينة |
+| `madinah-circle-heads.js` | بيانات رؤوس الآيات |
+| `readerManager.js` | ربط البيانات بالعرض وتصحيحات النص المحددة وقت التشغيل |
+| `tests/madinah-sajawandi-final-regression.js` | تحقق شامل من بيانات السجاوندي والمواضع والتكرار وصحة الفهارس |
+| `tests/madinah-sajawandi-regression.js` | اختبارات انحدار إضافية للسجاوندي |
+| `style.css` | قواعد وألوان عرض علامات الوقف |
+| `version.js` و`manifest.json` و`package.json` | بيانات الإصدار؛ `version.js` هو مصدر رقم الإصدار |
 
 ---
 
@@ -2804,47 +2815,30 @@ Root cause: طلبات التنقّل offline كانت قد تُرجع `undefine
 
 ## Project Metrics
 
-**Current Version:** 1.0.639 *(هذا الرقم كان متروكًا عند 1.0.174 من جلسة قديمة جدًا — صُحِّح ليطابق `version.js`/`manifest.json`؛ الإحصاءات أدناه (اختبارات الوقف/البحث) تعود لتلك الحقبة ولم يُعَد التحقق منها منذ ذلك الحين)
-
-**Regression Tests:**
-- Stop Marks: 263/263 PASS
-- Search: 175/175 PASS *(documented suite; see `docs/search-regression-suite.md`)*
-
-**Current Pending:**
-- Z × Salli (ز×صلي): 34
-- Internal conflict (قد قيل × ز، `11:46:10`): 1
-
-**Status:** Release Candidate
+- **Current Version:** 1.0.970 (يُراجع من `version.js` و`package.json` و`manifest.json`).
+- **Node tests:** توجد اختبارات Node ضمن `tests/`؛ العدد والنتيجة يجب أن يؤخذا من تشغيل `npm test` على الحزمة الحالية، لا من أرقام تاريخية.
+- **Playwright:** توجد اختبارات E2E ضمن `e2e/`؛ لا تُسجّل PASS إلا بعد تشغيلها فعليًا في CI أو بيئة محلية مجهزة.
+- **CI:** إعداد GitHub Actions موجود في `.github/workflows/ci.yml`. وجود الملف لا يثبت نجاح Workflow؛ يجب مراجعة نتيجة تشغيل GitHub Actions.
+- **Pending:** لا توجد بنود نشطة موثقة حاليًا في نطاق علامات الوقف؛ راجع قسم Pending أعلاه.
+- **Status:** Stable baseline for maintenance; changes require regression verification.
 
 ---
 
 ## Source of Truth
 
-- `waqf-positions.js`: Generated from Indopak (Do not edit manually)
-- Indopak `textIndopak`: Source of truth for stop-mark *existence*
-- Uthmani `text`: Display / word numbering only — never proves or disproves a mark
-- `readerManager.js`: Manual display corrections only
-- `PROJECT_STATUS.md`: Canonical project status
-- Regression tests: Required before every release
-- tests/sajawandi-freeze-regression.js: Freezes Sajawandi stop-mark behaviour (`FAIL: 0`)
-- Release ZIP: Sole publishable artifact — verify fixes inside the packaged ZIP, not only working files
+- `version.js`: مصدر الحقيقة الوحيد لرقم الإصدار.
+- `madinah-sajawandi.js`: مصدر بيانات مواضع السجاوندي لمصحف المدينة في هذه الحزمة.
+- `madinah-circle-heads.js`: مصدر بيانات رؤوس الآيات.
+- `readerManager.js`: منطق العرض وتصحيحات النص المحددة وقت التشغيل.
+- `PROJECT_STATUS.md`: حالة المشروع الحالية؛ أما سجل Change Log فهو تاريخي ولا يصف وحده البنية الحالية.
+- Regression tests: يجب تشغيلها قبل اعتماد أي تغيير.
+- GitHub Actions: راجع نتيجة التشغيل الفعلية، ولا تعتبر مجرد وجود Workflow نجاحًا.
+- Release ZIP: artifact التسليم؛ يجب التحقق من التغييرات داخل الحزمة المعبأة نفسها.
 
 ---
 
 
 ---
-
-### WAQF_REVIEW Semantics
-
-`WAQF_REVIEW` is **ayah-level only**.
-
-It indicates that a stop-mark type exists *somewhere* in the ayah (extraction could not assign a trusted Uthmani word number).
-
-It **MUST NOT** be used to infer that multiple stop-mark types belong to the same word.
-
-Word-level colouring decisions must always use `WAQF_POSITIONS` (after Indopak → Uthmani alignment), or explicit `DEFAULT_MARK_MANUAL_ADDITIONS` keys of the form `surah:ayah:word`.
-
-Source of truth for mark *existence*: Indopak (`textIndopak`). Uthmani (`text`) is display / word numbering only.
 
 ## Artifact Delivery Rule
 

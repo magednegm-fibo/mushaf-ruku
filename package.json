@@ -1,6 +1,6 @@
 {
   "name": "mushaf-ruku",
-  "version": "1.0.962",
+  "version": "1.0.970",
   "private": true,
   "description": "مصحف الركوع - PWA",
   "scripts": {
@@ -11,7 +11,8 @@
     "test:e2e:headed": "playwright test --headed",
     "serve": "npx serve -l 4173 .",
     "version:sync": "node tools/sync-version.js",
-    "version:check": "node tools/sync-version.js --check"
+    "version:check": "node tools/sync-version.js --check",
+    "test:ci": "npm run version:check && npm run test:unit && npm run test:e2e"
   },
   "devDependencies": {
     "@playwright/test": "^1.48.0",

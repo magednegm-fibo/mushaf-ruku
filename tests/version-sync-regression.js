@@ -71,7 +71,23 @@ check(
   'PROJECT_STATUS.md=' + status
 );
 
+const statusCurrentVersionM = statusSrc.match(/\*\*Current Version:\*\*\s*([\d.]+)/);
+const statusCurrentVersion = statusCurrentVersionM ? statusCurrentVersionM[1] : null;
+check(
+  'PROJECT_STATUS.md «Current Version» === version.js',
+  statusCurrentVersion === expected,
+  'PROJECT_STATUS.md(Current Version)=' + statusCurrentVersion
+);
+
 const readmeSrc = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+const readmeHeaderM = readmeSrc.match(/^>\s*الإصدار\s+\*\*([\d.]+)\*\*\s*—\s*الإصدار الرسمي المستقر\./m);
+const readmeHeader = readmeHeaderM ? readmeHeaderM[1] : null;
+check(
+  'README.md رأس الملف «الإصدار» === version.js',
+  readmeHeader === expected,
+  'README.md(header)=' + readmeHeader
+);
+
 const readmeM1 = readmeSrc.match(/\*\*الإصدار:\*\*\s*([\d.]+)\s*—\s*الإصدار الرسمي المستقر/);
 const readme1 = readmeM1 ? readmeM1[1] : null;
 check(

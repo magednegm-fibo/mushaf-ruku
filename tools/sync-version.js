@@ -64,7 +64,16 @@ function updateProjectStatus(ver) {
   let src = fs.readFileSync(file, 'utf8');
   const re = /(\*\*الإصدار الحالي:\*\*\s*)[\d.]+/;
   if (!re.test(src)) throw new Error('لم يُعثر على سطر «الإصدار الحالي» في PROJECT_STATUS.md');
-  const next = src.replace(re, '$1' + ver);
+  let next = src.replace(re, '$1' + ver);
+
+  // بند Current Version داخل Session Handoff / الملاحظات القديمة.
+  // يجب مزامنته أيضًا حتى لا يبقى رقم إصدار تاريخي مضلل في الملف.
+  const legacyRe = /(\*\*Current Version:\*\*\s*)[\d.]+/;
+  if (!legacyRe.test(next)) {
+    throw new Error('لم يُعثر على بند «Current Version» في PROJECT_STATUS.md');
+  }
+  next = next.replace(legacyRe, '$1' + ver);
+
   if (next === src) return false;
   fs.writeFileSync(file, next, 'utf8');
   return true;
@@ -73,24 +82,31 @@ function updateProjectStatus(ver) {
 function updateReadme(ver) {
   const file = path.join(root, 'README.md');
   let src = fs.readFileSync(file, 'utf8');
-  let changed = false;
+  const original = src;
 
-  // **الإصدار:** 1.0.704 — الإصدار الرسمي المستقر (Stable Release)
-  const re1 = /(\*\*الإصدار:\*\*\s*)[\d.]+(\s*—\s*الإصدار الرسمي المستقر)/;
-  if (re1.test(src)) {
-    const n = src.replace(re1, '$1' + ver + '$2');
-    if (n !== src) { src = n; changed = true; }
+  // رأس README: > الإصدار **1.0.704** — الإصدار الرسمي المستقر.
+  const reHeader = /(^>\s*الإصدار\s+\*\*)[\d.]+(\*\*\s*—\s*الإصدار الرسمي المستقر\.)/m;
+  if (!reHeader.test(src)) {
+    throw new Error('لم يُعثر على إصدار README في رأس الملف (السطر التعريفي الأول)');
   }
+  src = src.replace(reHeader, '$1' + ver + '$2');
 
-  // **ملاحظة:** الإصدار الحالي الرسمي المستقر هو **1.0.704** (...)
-  const re2 = /(الإصدار الحالي الرسمي المستقر هو \*\*)[\d.]+(\*\*)/;
-  if (re2.test(src)) {
-    const n = src.replace(re2, '$1' + ver + '$2');
-    if (n !== src) { src = n; changed = true; }
+  // قسم الإصدار الحالي: **الإصدار:** 1.0.704 — الإصدار الرسمي المستقر
+  const reCurrent = /(\*\*الإصدار:\*\*\s*)[\d.]+(\s*—\s*الإصدار الرسمي المستقر)/;
+  if (!reCurrent.test(src)) {
+    throw new Error('لم يُعثر على سطر «الإصدار» في قسم الإصدار الحالي في README.md');
   }
+  src = src.replace(reCurrent, '$1' + ver + '$2');
 
-  if (changed) fs.writeFileSync(file, src, 'utf8');
-  return changed;
+  // ملاحظة الإصدار الحالي داخل سجل التغييرات.
+  const reNote = /(الإصدار الحالي الرسمي المستقر هو \*\*)[\d.]+(\*\*)/;
+  if (!reNote.test(src)) {
+    throw new Error('لم يُعثر على ملاحظة الإصدار الحالي في README.md');
+  }
+  src = src.replace(reNote, '$1' + ver + '$2');
+
+  if (src !== original) fs.writeFileSync(file, src, 'utf8');
+  return src !== original;
 }
 
 function collectVersions() {
@@ -101,10 +117,14 @@ function collectVersions() {
   const statusSrc = fs.readFileSync(path.join(root, 'PROJECT_STATUS.md'), 'utf8');
   const statusM = statusSrc.match(/\*\*الإصدار الحالي:\*\*\s*([\d.]+)/);
   const status = statusM ? statusM[1] : null;
+  const statusCurrentVersionM = statusSrc.match(/\*\*Current Version:\*\*\s*([\d.]+)/);
+  const statusCurrentVersion = statusCurrentVersionM ? statusCurrentVersionM[1] : null;
 
   const readmeSrc = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const readmeHeaderM = readmeSrc.match(/^>\s*الإصدار\s+\*\*([\d.]+)\*\*\s*—\s*الإصدار الرسمي المستقر\./m);
   const readmeM1 = readmeSrc.match(/\*\*الإصدار:\*\*\s*([\d.]+)\s*—\s*الإصدار الرسمي المستقر/);
   const readmeM2 = readmeSrc.match(/الإصدار الحالي الرسمي المستقر هو \*\*([\d.]+)\*\*/);
+  const readmeHeader = readmeHeaderM ? readmeHeaderM[1] : null;
   const readme1 = readmeM1 ? readmeM1[1] : null;
   const readme2 = readmeM2 ? readmeM2[1] : null;
 
@@ -112,7 +132,9 @@ function collectVersions() {
     'version.js': fromJs,
     'package.json': pkg,
     'manifest.json': man,
-    'PROJECT_STATUS.md': status,
+    'PROJECT_STATUS.md (الإصدار الحالي)': status,
+    'PROJECT_STATUS.md (Current Version)': statusCurrentVersion,
+    'README.md (رأس الملف)': readmeHeader,
     'README.md (الإصدار:)': readme1,
     'README.md (ملاحظة)': readme2,
   };
