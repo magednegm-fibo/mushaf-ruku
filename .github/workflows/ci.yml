@@ -13,10 +13,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  node-tests:
-    name: Version + Node Tests
+  required-checks:
+    name: Critical Checks (Version + Regression + Chromium Smoke)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
@@ -33,15 +33,31 @@ jobs:
       - name: Validate version consistency
         run: npm run version:check
 
-      - name: Run Node.js unit and regression tests
+      - name: Run Node.js regression tests
         run: npm run test:unit
 
-  playwright:
-    name: Playwright E2E (Chromium + WebKit)
+      - name: Install Chromium and OS dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Run critical browser smoke tests
+        run: npm run test:e2e:critical
+
+      - name: Upload critical Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: critical-playwright-report-${{ github.run_number }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  extended-browser-tests:
+    name: Extended Browser Tests (Manual)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Run browser tests only on pushes to the repository's default branch or when explicitly dispatched.
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    if: github.event_name == 'workflow_dispatch'
 
     steps:
       - name: Checkout repository
@@ -55,17 +71,17 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Install Playwright browsers and OS dependencies
+      - name: Install Chromium and WebKit
         run: npx playwright install --with-deps chromium webkit
 
-      - name: Run Playwright E2E tests
-        run: npm run test:e2e
+      - name: Run full browser regression suite
+        run: npm run test:e2e:full
 
-      - name: Upload Playwright report and failure artifacts
+      - name: Upload extended Playwright report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ github.run_number }}
+          name: extended-playwright-report-${{ github.run_number }}
           path: |
             playwright-report/
             test-results/
